@@ -1,0 +1,75 @@
+CSE233 - Lab 5 Answers
+======================
+
+PART 1: CODE EXAMPLES
+---------------------
+
+Exercise 1 - process_creation.c (fork)
+fork() creates a new process by duplicating the calling process. After the
+call, two processes run the same code from the same point. fork() returns:
+  - 0 to the child process
+  - the child's PID (> 0) to the parent
+  - -1 if it failed
+The program checks the return value: the child prints "This is the child
+process" with its own PID (getpid()), the parent prints its own PID, and if
+fork fails it prints "Fork failed!". The order of the two outputs is decided
+by the scheduler, so it can vary between runs.
+
+Exercise 2 - Background processes
+  sleep 300 &   starts sleep in the background (the shell returns the prompt
+                immediately instead of waiting 300 seconds).
+  jobs          lists the shell's background jobs and their state.
+
+Exercise 3 - Stopping processes
+  ps aux | grep sleep   shows running processes filtered for "sleep" and gives
+                        the PID.
+  kill <PID>            sends SIGTERM, asking the process to terminate.
+  ps aux | grep sleep   again, to verify the process is gone.
+
+Exercise 4 - Pause and resume
+  kill -STOP <PID>   sends SIGSTOP, which suspends the process (state T).
+  kill -CONT <PID>   sends SIGCONT, which resumes it.
+
+Exercise 5 - file1.c and file2.c (linker)
+file1.c defines hello(), which prints "Hello from file1!". file2.c only
+declares hello() and calls it from main(). Each file is compiled separately to
+an object file; file2.o has an unresolved reference to hello(). The linker
+resolves it using file1.o and produces one executable, output_program.
+If you compile file2.c alone, you get "undefined reference to `hello'", which
+shows that resolving symbols across files is the linker's job. If you change
+the message in file1.c and rebuild, the output changes accordingly, because
+the linker produces a new executable.
+
+Exercise 6 - simple_program.c (loader)
+A minimal program that prints one line with printf. ldd lists the shared
+libraries it needs at run time. Typically:
+  - linux-vdso.so.1    (kernel-provided virtual library, not a file on disk)
+  - libc.so.6          (the C standard library, which contains printf)
+  - /lib64/ld-linux-x86-64.so.2   (the dynamic loader/linker itself)
+Exact paths differ per system.
+
+PART 2: JOB OF THE LINKER
+-------------------------
+The linker takes one or more object files (and libraries) produced by the
+compiler and combines them into a single executable. Its jobs:
+  1. Symbol resolution: match each reference to a function or variable (e.g.
+     hello() in file2.o) with its definition (file1.o).
+  2. Relocation: assign final addresses to code and data sections and patch
+     the instructions that refer to them.
+  3. Library linking: static libraries are copied into the executable;
+     for shared libraries it records the dependencies to be resolved at load
+     time.
+If a symbol is missing or defined twice, the linker reports an error.
+
+PART 3: JOB OF THE LOADER
+-------------------------
+The loader is the part of the operating system that prepares an executable to
+run. When you run a program, it:
+  1. Reads the executable file (ELF on Linux) and checks its format.
+  2. Allocates memory and maps the code and data segments into the process's
+     address space, and sets up the stack and heap.
+  3. Loads the required shared libraries (found with ldd) and resolves their
+     addresses (dynamic linking).
+  4. Sets the program counter to the entry point and starts execution.
+Flow: Source -> Translator -> Object code -> Linker -> Executable ->
+Loader -> Memory.
